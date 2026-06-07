@@ -6,15 +6,20 @@ use twapi_oauth::calc_oauth_header;
 
 use crate::build_client;
 
+/// Base URL of the Twitter OAuth endpoints. Used when `base_url` is `None`.
+pub(crate) const DEFAULT_BASE_URL: &str = "https://api.twitter.com";
+
 pub async fn get_bearer_token_response(
     consumer_key: &str,
     consumer_secret: &str,
     timeout_sec: Option<Duration>,
+    base_url: Option<&str>,
 ) -> Result<Response, Error> {
+    let base_url = base_url.unwrap_or(DEFAULT_BASE_URL);
     let key = base64::encode(&format!("{}:{}", consumer_key, consumer_secret));
     let client = build_client(timeout_sec);
     client
-        .post("https://api.twitter.com/oauth2/token")
+        .post(format!("{}/oauth2/token", base_url))
         .header(
             "Content-Type",
             "application/x-www-form-urlencoded;charset=UTF-8",
@@ -29,11 +34,13 @@ pub async fn get_bearer_token(
     consumer_key: &str,
     consumer_secret: &str,
     timeout_sec: Option<Duration>,
+    base_url: Option<&str>,
 ) -> Result<Option<String>, Error> {
-    let json: Value = get_bearer_token_response(consumer_key, consumer_secret, timeout_sec)
-        .await?
-        .json()
-        .await?;
+    let json: Value =
+        get_bearer_token_response(consumer_key, consumer_secret, timeout_sec, base_url)
+            .await?
+            .json()
+            .await?;
     match json["access_token"].as_str() {
         Some(access_token) => Ok(Some(access_token.to_string())),
         None => Ok(None),
@@ -46,8 +53,11 @@ pub async fn request_token_response(
     oauth_callback: &str,
     x_auth_access_type: Option<&str>,
     timeout_sec: Option<Duration>,
+    base_url: Option<&str>,
 ) -> Result<Response, Error> {
-    let uri = "https://api.twitter.com/oauth/request_token";
+    let base_url = base_url.unwrap_or(DEFAULT_BASE_URL);
+    let uri = format!("{}/oauth/request_token", base_url);
+    let uri = uri.as_str();
     let mut header_options = vec![("oauth_callback", oauth_callback)];
     if let Some(x_auth_access_type) = x_auth_access_type {
         header_options.push(("x_auth_access_type", x_auth_access_type));
@@ -74,6 +84,7 @@ pub async fn request_token(
     oauth_callback: &str,
     x_auth_access_type: Option<&str>,
     timeout_sec: Option<Duration>,
+    base_url: Option<&str>,
 ) -> Result<HashMap<String, String>, Error> {
     let response = request_token_response(
         consumer_key,
@@ -81,6 +92,7 @@ pub async fn request_token(
         oauth_callback,
         x_auth_access_type,
         timeout_sec,
+        base_url,
     )
     .await?;
     Ok(parse_oauth_body(response).await)
@@ -93,8 +105,11 @@ pub async fn access_token_response(
     oauth_token_secret: &str,
     oauth_verifier: &str,
     timeout_sec: Option<Duration>,
+    base_url: Option<&str>,
 ) -> Result<Response, Error> {
-    let uri = "https://api.twitter.com/oauth/access_token";
+    let base_url = base_url.unwrap_or(DEFAULT_BASE_URL);
+    let uri = format!("{}/oauth/access_token", base_url);
+    let uri = uri.as_str();
     let signed = calc_oauth_header(
         &format!("{}&{}", consumer_secret, oauth_token_secret),
         consumer_key,
@@ -121,6 +136,7 @@ pub async fn access_token(
     oauth_token_secret: &str,
     oauth_verifier: &str,
     timeout_sec: Option<Duration>,
+    base_url: Option<&str>,
 ) -> Result<HashMap<String, String>, Error> {
     let response = access_token_response(
         consumer_key,
@@ -129,6 +145,7 @@ pub async fn access_token(
         oauth_token_secret,
         oauth_verifier,
         timeout_sec,
+        base_url,
     )
     .await?;
     Ok(parse_oauth_body(response).await)

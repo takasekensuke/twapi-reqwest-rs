@@ -22,7 +22,7 @@ impl Client {
         timeout_sec: Option<Duration>,
     ) -> Result<Option<Self>, Error> {
         Ok(
-            crate::oauth::get_bearer_token(&consumer_key, &consumer_secret, timeout_sec)
+            crate::oauth::get_bearer_token(&consumer_key, &consumer_secret, timeout_sec, None)
                 .await?
                 .map(|bearer_token| Self::new(&bearer_token, None)),
         )
@@ -190,7 +190,7 @@ mod tests {
     async fn test_api() {
         let consumer_key = env::var("CONSUMER_KEY").unwrap();
         let consumer_secret = env::var("CONSUMER_SECRET").unwrap();
-        let bearer_token = oauth::get_bearer_token(&consumer_key, &consumer_secret, None)
+        let bearer_token = oauth::get_bearer_token(&consumer_key, &consumer_secret, None, None)
             .await
             .unwrap()
             .unwrap();

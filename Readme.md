@@ -15,6 +15,9 @@ Twitter OAuth library used by reqwest.
 
 ## Changes
 
+### Unreleased
+* `oauth` functions take an optional `base_url` argument so the OAuth endpoints can be overridden (e.g. for testing with a mock server). Pass `None` to use the default `https://api.twitter.com`.
+
 ### v0.3.0 (2023/02/28)
 * add timeout setting
 
@@ -42,7 +45,7 @@ async fn main() {
     // OAuth2.0 Authentication
     let consumer_key = env::var("CONSUMER_KEY").unwrap();
     let consumer_secret = env::var("CONSUMER_SECRET").unwrap();
-    let bearer_token = oauth::get_bearer_token(&consumer_key, &consumer_secret).await.unwrap().unwrap();
+    let bearer_token = oauth::get_bearer_token(&consumer_key, &consumer_secret, None, None).await.unwrap().unwrap();
 
     // search(Application Only Authentication)
     let res: serde_json::Value = v2::get(
